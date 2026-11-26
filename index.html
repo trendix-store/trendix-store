@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TRENDIX | DEFINE YOUR STYLE</title>
+    <meta http-equiv="Content-Language" content="ar">
+    <title>تريندكس | حدّد أسلوبك</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,700;1,400&family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -34,11 +35,43 @@
             font-family: 'Tajawal', sans-serif;
         }
 
+        html, body {
+            direction: rtl;
+            unicode-bidi: plaintext;
+        }
+
         body {
             background-color: var(--bg-dark);
             color: var(--text-main);
             line-height: 1.6;
             overflow-x: hidden;
+            text-align: right;
+        }
+
+        body, input, textarea, select, button {
+            font-family: 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif;
+        }
+
+        /* Arabic layout */
+        body,
+        .product-title,
+        .product-desc,
+        .detail-info,
+        .cart-item,
+        .admin-product-row,
+        .order-card,
+        .form-group {
+            text-align: right;
+            direction: rtl;
+        }
+
+        .product-price,
+        .old-price,
+        .price-box,
+        #cart-total {
+            direction: ltr;
+            unicode-bidi: isolate;
+            white-space: nowrap;
         }
 
         .marquee-bar {
@@ -693,6 +726,33 @@
                 left: 16px;
                 font-size: 1.55rem;
             }
+        }
+
+        /* تحسين كامل للغة العربية واتجاه العرض */
+        body, input, textarea, select, button {
+            font-family: 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif;
+        }
+
+        .product-title,
+        .product-desc,
+        .detail-info,
+        .cart-item,
+        .admin-product-row,
+        .order-card,
+        .modal,
+        .form-group {
+            direction: rtl;
+            text-align: right;
+        }
+
+        .product-price,
+        .old-price,
+        .price-box,
+        #cart-total,
+        [id$="-total"] {
+            direction: ltr;
+            unicode-bidi: isolate;
+            white-space: nowrap;
         }
     </style>
 </head>
@@ -1673,48 +1733,7 @@
 
             document.getElementById('form-title').textContent = '2. تعديل المنتج المحدد';
             document.getElementById('save-prod-btn').innerHTML = '<i class="fa-solid fa-save"></i> حفظ التعديلات';
-            document.getElementById('cancel-edit-btn').style.display = 'inline-flex';
-            document.getElementById('form-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-
-        function resetProductForm() {
-            document.getElementById('product-form').reset();
-            document.getElementById('edit-prod-id').value = '';
-            document.getElementById('form-title').textContent = '2. إضافة منتج جديد';
-            document.getElementById('save-prod-btn').innerHTML = '<i class="fa-solid fa-save"></i> حفظ ونشر المنتج';
-            document.getElementById('cancel-edit-btn').style.display = 'none';
-            document.getElementById('prod-images-preview').innerHTML = '';
-        }
-
-        let activeDetailProductId = null;
-        let activeGalleryIndex = 0;
-
-        async function handleMultipleImageUpload(event) {
-            const files = Array.from(event.target.files || []);
-            if (!files.length) return;
-
-            try {
-                const dataUrls = await Promise.all(files.map(file => compressPhoneImage(file)));
-                const uniqueDataUrls = [...new Set(dataUrls)];
-
-                if (!uniqueDataUrls.length) {
-                    throw new Error('لم يتم تجهيز أي صورة صالحة');
-                }
-
-                const urlField = document.getElementById('prod-img-url');
-                const existingUrls = urlField.value.split('\n').map(value => value.trim()).filter(Boolean);
-                const combinedUrls = [...new Set([...existingUrls, ...uniqueDataUrls])];
-
-                urlField.value = combinedUrls.join('\n');
-                urlField.dispatchEvent(new Event('input', { bubbles: true }));
-
-                renderProductImagesPreview(combinedUrls);
-           
-            } catch (error) {
-                alert(error.message);
-            } finally {
-                event.target.value = '';
-            }
+            document.getElementById('cancel-edit-btn').style.display = 'inline-block';
         }
 
         function renderProductImagesPreview(urls) {
