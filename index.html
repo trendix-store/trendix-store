@@ -936,14 +936,95 @@
         <i class="fa-brands fa-whatsapp"></i>
     </a>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
     <script>
         const ADMIN_PASS = "TR$11*2026!";
         const FALLBACK_LOGO = "https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=600&q=80";
 
-        const SUPABASE_URL = "https://wusiwphxjqwnmwkxcqac.supabase.co";
-        const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_tCPv7dfMWzFZQYxTMRv2Bg_9HlyCtgt";
-        const trendixDb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        const firebaseConfig = {
+            apiKey: "AIzaSyBEb9GajyiJR1XKnQATAYY9PLuZM-7iu2M",
+            authDomain: "trendix-store.firebaseapp.com",
+            projectId: "trendix-store",
+            storageBucket: "trendix-store.firebasestorage.app",
+            messagingSenderId: "802567552044",
+            appId: "1:802567552044:web:0a49e73c2a6d4548cea589"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const firebaseDb = firebase.firestore();
+
+        // Compatibility adapter keeps the existing store/admin code simple while using Firebase Firestore.
+        const trendixDb = {
+            from(collectionName) {
+                let query = firebaseDb.collection(collectionName);
+                let filters = [];
+                let updatePayload = null;
+                let pendingAction = null;
+                const command = {
+                    select() { return command; },
+                    order(field) { return command; },
+                    eq(field, value) { filters.push([field, value]); return command; },
+                    async get() {
+                        try {
+                            let snapshot = await query.get();
+                            let data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                            for (const [field, value] of filters) data = data.filter(row => String(row[field]) === String(value));
+                            return { data, error: null };
+                        } catch (error) { return { data: null, error }; }
+                    },
+                    then(resolve, reject) {
+                        const result = pendingAction ? pendingAction() : command.get();
+                        return result.then(resolve, reject);
+                    },
+                    async insert(row) {
+                        try {
+                            if (row && row.id != null) await firebaseDb.collection(collectionName).doc(String(row.id)).set(row, { merge: true });
+                            else await firebaseDb.collection(collectionName).add(row);
+                            return { error: null };
+                        } catch (error) { return { error }; }
+                    },
+                    async upsert(rows) {
+                        try {
+                            const items = Array.isArray(rows) ? rows : [rows];
+                            await Promise.all(items.map(row => {
+                                let id = row.id != null ? String(row.id) : (row.name != null ? String(row.name) : null);
+                                if (id) return firebaseDb.collection(collectionName).doc(id).set(row, { merge: true });
+                                return firebaseDb.collection(collectionName).add(row);
+                            }));
+                            return { error: null };
+                        } catch (error) { return { error }; }
+                    },
+                    update(row) {
+                        updatePayload = row;
+                        pendingAction = async () => {
+                            try {
+                                const snapshot = await query.get();
+                                const docs = filters.length
+                                    ? snapshot.docs.filter(doc => filters.every(([field, value]) => String(doc.data()[field]) === String(value)))
+                                    : snapshot.docs;
+                                await Promise.all(docs.map(doc => doc.ref.update(updatePayload)));
+                                return { error: null };
+                            } catch (error) { return { error }; }
+                        };
+                        return command;
+                    },
+                    delete() {
+                        pendingAction = async () => {
+                            try {
+                                if (!filters.length) throw new Error('Missing delete filter');
+                                const snapshot = await query.get();
+                                const docs = snapshot.docs.filter(doc => filters.every(([field, value]) => String(doc.data()[field]) === String(value)));
+                                await Promise.all(docs.map(doc => doc.ref.delete()));
+                                return { error: null };
+                            } catch (error) { return { error }; }
+                        };
+                        return command;
+                    }
+                };
+                return command;
+            }
+        };
 
         const defaultCategories = ["ساعات", "أساور", "سلاسل", "نظارات"];
         const defaultProducts = [
@@ -954,7 +1035,8 @@
                 price: 420,
                 oldPrice: "",
                 image: "https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=600&q=80",
-                desc: "ساعة رجالي أنيقة بتصميم فاخر وجودة عالية."
+                desc: "ساعة رجالي أنيقة بتصميم فاخر وجودة عالية.",
+                gender: "رجالي"
             },
             {
                 id: 1794987500165,
@@ -963,7 +1045,8 @@
                 price: 400,
                 oldPrice: "",
                 image: "https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?auto=format&fit=crop&w=600&q=80",
-                desc: "ساعة رجالي عصرية بتصميم مميز يناسب الإطلالات المختلفة."
+                desc: "ساعة رجالي عصرية بتصميم مميز يناسب الإطلالات المختلفة.",
+                gender: "رجالي"
             },
             {
                 id: 1794987798802,
@@ -972,7 +1055,8 @@
                 price: 380,
                 oldPrice: "",
                 image: "https://images.unsplash.com/photo-1524805444758-089113d48a6d?auto=format&fit=crop&w=600&q=80",
-                desc: "ساعة معدن حريمي مميزة مع إنسيال أنيق."
+                desc: "ساعة معدن حريمي مميزة مع إنسيال أنيق.",
+                gender: "حريمي"
             }
         ];
 
@@ -994,10 +1078,13 @@
             const categoriesResult = await trendixDb.from('trendix_categories').select('*').order('id');
             if (!categoriesResult.error && categoriesResult.data?.length) {
                 categories = categoriesResult.data.map(row => row.name);
+            } else if (!categoriesResult.error) {
+                await Promise.all(defaultCategories.map(name => firebaseDb.collection('trendix_categories').doc(name).set({ name })));
+                categories = defaultCategories;
             }
 
             const productsResult = await trendixDb.from('trendix_products').select('*').order('id');
-            if (!productsResult.error && productsResult.data) {
+            if (!productsResult.error && productsResult.data?.length) {
                 products = productsResult.data.map(row => ({
                     id: row.id,
                     name: row.name,
@@ -1009,6 +1096,18 @@
                     desc: row.description || '',
                     gender: row.gender || 'مشترك',
                 }));
+            } else if (!productsResult.error) {
+                await Promise.all(defaultProducts.map(product => firebaseDb.collection('trendix_products').doc(String(product.id)).set({
+                    id: product.id,
+                    name: product.name,
+                    category: product.category,
+                    gender: product.gender,
+                    price: product.price,
+                    old_price: product.oldPrice || null,
+                    image: product.image,
+                    description: product.desc
+                })));
+                products = defaultProducts;
             }
 
             const ordersResult = await trendixDb.from('trendix_orders').select('*');
@@ -1610,6 +1709,7 @@
                 urlField.dispatchEvent(new Event('input', { bubbles: true }));
 
                 renderProductImagesPreview(combinedUrls);
+           
             } catch (error) {
                 alert(error.message);
             } finally {
