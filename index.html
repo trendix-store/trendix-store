@@ -940,7 +940,6 @@
                         <select id="prod-gender" class="form-control" required>
                             <option value="رجالي">رجالي</option>
                             <option value="حريمي">حريمي</option>
-                            <option value="مشترك">مشترك</option>
                         </select>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
@@ -1612,6 +1611,23 @@
             renderProductsAdmin();
             resetProductForm();
             alert(editId ? 'تم تحديث المنتج بنجاح!' : 'تم إضافة المنتج بنجاح!');
+        }
+
+        function resetProductForm() {
+            const form = document.getElementById('product-form');
+            if (form) form.reset();
+            const editId = document.getElementById('edit-prod-id');
+            if (editId) editId.value = '';
+            const title = document.getElementById('form-title');
+            if (title) title.textContent = '2. إضافة منتج جديد';
+            const saveButton = document.getElementById('save-prod-btn');
+            if (saveButton) saveButton.innerHTML = '<i class="fa-solid fa-save"></i> حفظ ونشر المنتج';
+            const cancelButton = document.getElementById('cancel-edit-btn');
+            if (cancelButton) cancelButton.style.display = 'none';
+            const preview = document.getElementById('prod-images-preview');
+            if (preview) preview.innerHTML = '';
+            const gender = document.getElementById('prod-gender');
+            if (gender) [...gender.options].forEach(option => { if (option.value === 'مشترك' || option.textContent.includes('مشترك')) option.remove(); });
         }
 
         async function deleteProduct(id) {
