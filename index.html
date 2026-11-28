@@ -1795,7 +1795,6 @@
         async function handleMultipleImageUpload(event) {
             const files = Array.from(event.target.files || []);
             if (!files.length) return;
-
             try {
                 const dataUrls = await Promise.all(files.map(file => compressPhoneImage(file)));
                 const uniqueDataUrls = [...new Set(dataUrls)];
@@ -1805,8 +1804,7 @@
                 const existingUrls = urlField.value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
                 const combinedUrls = [...new Set([...existingUrls, ...uniqueDataUrls])];
 
-                urlField.value = combinedUrls.join('
-');
+                urlField.value = combinedUrls.join('\n');
                 urlField.dispatchEvent(new Event('input', { bubbles: true }));
                 renderProductImagesPreview(combinedUrls);
             } catch (error) {
