@@ -1792,6 +1792,30 @@
             return digits;
         }
 
+        async function handleMultipleImageUpload(event) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+
+            try {
+                const dataUrls = await Promise.all(files.map(file => compressPhoneImage(file)));
+                const uniqueDataUrls = [...new Set(dataUrls)];
+                if (!uniqueDataUrls.length) throw new Error('لم يتم تجهيز أي صورة صالحة');
+
+                const urlField = document.getElementById('prod-img-url');
+                const existingUrls = urlField.value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
+                const combinedUrls = [...new Set([...existingUrls, ...uniqueDataUrls])];
+
+                urlField.value = combinedUrls.join('
+');
+                urlField.dispatchEvent(new Event('input', { bubbles: true }));
+                renderProductImagesPreview(combinedUrls);
+            } catch (error) {
+                alert(error.message || 'تعذر رفع الصور');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
         function compressPhoneImage(file) {
             return new Promise((resolve, reject) => {
                 if (!file.type.startsWith('image/')) {
