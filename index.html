@@ -1598,6 +1598,12 @@
 
             const { error } = await trendixDb.from('trendix_products').upsert(row);
             if (error) { alert('تعذر حفظ المنتج: ' + error.message); return; }
+            if (editId) {
+                await firebaseDb.collection('trendix_products').doc(String(editId)).set({
+                    name, category, gender, price, old_price: oldPrice,
+                    image, description: desc
+                }, { merge: true });
+            }
 
             const savedCategory = category;
             await loadSharedData();
